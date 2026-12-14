@@ -1,0 +1,25 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isCollegeUser() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower().matches('^[a-z0-9._%+\\-]+@mvgrce\\.edu\\.in$');
+    }
+
+    function isValidImage() {
+      return request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+    }
+
+    match /posts/{userId}/{allPaths=**} {
+      allow read: if isCollegeUser();
+      allow write: if isCollegeUser() && request.auth.uid == userId && isValidImage();
+    }
+
+    match /claims/{userId}/{allPaths=**} {
+      allow read: if isCollegeUser();
+      allow write: if isCollegeUser() && request.auth.uid == userId && isValidImage();
+    }
+  }
+}
